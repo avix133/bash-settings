@@ -29,31 +29,37 @@
 	main-branch = "!git symbolic-ref refs/remotes/origin/HEAD | cut -d'/' -f4"
 	root = "!git rev-parse --show-toplevel"
 	list-branches = "!git for-each-ref --sort='-authordate' --format='%(authordate:short)%09%(objectname:short)%09%(refname)' refs/heads | sed -e 's-refs/heads/--'"
-	list-branches-fzf = "!git list-branches | fzf-tmux -p80%,60% --height=50% -m --exit-0 | awk '{print $3}'"
+	list-branches-fzf = "!git list-branches | fzf-tmux -p80%,60% --height=50% -m --exit-0 --preview 'git diff --name-status {-1} $(git main-branch)' | awk '{print $3}'"
 	log-short = log --pretty=format:"%C(yellow)%h\\ %ad%Cred%d\\ %Creset%s%Cblue\\ [%cn]" --decorate --date=short
-	l = "!git log-short | fzf -m --exit-0 --ansi --preview 'git show --color=always {1} -r'"
-	# fh = "!git ls-files $(git root) --exclude-standard | fzf-tmux -p80%,60% --height=50% --exit-0 | xargs git log-short --follow -- | fzf --ansi --preview 'git show --color=always {1}'"
+	l = "!git log-short | fzf -m --exit-0 --ansi --preview 'git show --color=always {1} -r' | awk '{printf \"%s\", $1}' | pbcopy"
+	lfzf = "!git log-short | fzf -m --exit-0 --preview 'git diff-tree --no-commit-id --name-only {1} -r'"
+	fh = "!git ls-files $(git root) --exclude-standard | fzf-tmux -p80%,60% --height=50% --exit-0 | xargs git log-short --follow -- | fzf --ansi --preview 'git show --color=always {1}'" # file history
 	s = status --untracked-files=no
 	p = pull
+	pl = "!git pull origin $(git rev-parse --abbrev-ref HEAD)"
 	ap = add -p
-	fh = "!f() { export file_name=\"$1\"; git l -- ${file_name} | fzf --preview 'git diff --color=always {2} q${file_name}' | awk '{print $2}' | xargs -I {} git show {}:${file_name}; }; f"
 	af = "!git ls-files $(git root) --exclude-standard --others | fzf-tmux -p80%,60% --height=50% -m --exit-0 | xargs -n 1 git add"
-	auf = "!git diff --name-only | fzf-tmux -p80%,60% --height=50% -m --exit-0 | xargs -n 1 git add"
 	apf = "!git diff --name-only | fzf-tmux -p80%,60% --height=50% -m --exit-0 | xargs -n 1 git add -p"
 	d = diff --color-words
 	dts = difftool --staged
 	cm = commit -m
-	ch = "!f() { if [ -z $@ ]; then git checkout $(git list-branches-fzf); else git checkout $@; fi;}; f"
-	cb = "!f() { git list-branches-fzf | tr -d '\n' | pbcopy; }; f"
+	mm = "!git merge $(git main-branch)"
 	last = log -1 HEAD --stat
+	chcode = "!f() { [ $# -eq 0 ] && set -- \"$(git list-branches-fzf)\"; [ -z \"$1\" ] && return 1; git checkout \"$@\" && return; wt=$(git worktree list --porcelain | awk -v b=\"refs/heads/$1\" '/^worktree /{w=substr($0,10)} $0==\"branch \" b {print w}'); [ -n \"$wt\" ] || return 1; echo \"Opening worktree $wt\"; code \"$wt\"; }; f"
+	cb = "!f() { git list-branches-fzf | tr -d '\n' | pbcopy; }; f"
 	can = commit --amend --no-edit
 	chb = checkout -b
-	chm = "!f() { git checkout $(git main-branch) $@;}; f"
+	chm = "!f(){ b=$(git branch --show-current); git checkout $(git main-branch) \"$@\" || return; [ -n \"$b\" ] && [ \"$b\" != \"$(git main-branch)\" ] || return 0; git worktree list --porcelain | awk '/^worktree /{w=substr($0,10)} /^detached$/{print w}' | while read -r wt; do case \"$(git -C \"$wt\" reflog -1 --format=%gs)\" in \"checkout: moving from $b to \"*) echo \"Reattaching $b in worktree $wt\"; git -C \"$wt\" switch \"$b\";; esac; done; }; f"
 	chf = "!git diff --name-only | fzf-tmux -p80%,60% --height=50% -m --exit-0 | xargs -n 1 git checkout"
+	chc = "!git lfzf | awk '{print $1}' | xargs -I {} git checkout {}"
 	b = "!git list-branches"
 	bd = "!git list-branches-fzf | xargs -I {} -n 1 git branch -D {}"
+	w = "!git worktree list"
 	stl = "!git stash list | fzf -0 --preview 'git show --pretty=oneline --color=always --patch \"$(echo {} | cut -d: -f1)\"' | cut -d: -f1 | xargs -r git stash apply"
 	std = "!git stash list | fzf -0 --preview 'git show --pretty=oneline --color=always --patch \"$(echo {} | cut -d: -f1)\"' | cut -d: -f1 | xargs -r git stash drop"
 	se = "!git rev-list --all | xargs git grep -F"
 	cfge = config --global -e
-	alias = "!git config --get-regexp ^alias"
+	commit-date = "!git commit --amend --no-edit --date=\"$(date -R)\""
+	alias = !git config --get-regexp '^alias'
+	diffnav = "!f() { git diff $@ | diffnav --side-by-side; }; f"
+	ch = "!f() { [ $# -eq 0 ] && set -- \"$(git list-branches-fzf)\"; [ -z \"$1\" ] && return 1; git checkout \"$@\" && return; wt=$(git worktree list --porcelain | awk -v b=\"refs/heads/$1\" '/^worktree /{w=substr($0,10)} $0==\"branch \" b {print w}'); [ -n \"$wt\" ] || return 1; echo \"Detaching $1 in worktree $wt\"; git -C \"$wt\" switch --detach && git checkout \"$@\"; }; f"

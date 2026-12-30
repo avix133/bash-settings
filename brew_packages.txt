@@ -6,6 +6,7 @@ awscli
 bash-completion
 busser/tap/tfautomv
 fd
+FelixKratz/formulae/borders
 fzf
 gawk
 gdb

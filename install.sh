@@ -6,6 +6,7 @@ set -euo pipefail
 
 readonly BAT_THEME_LINK="https://raw.githubusercontent.com/folke/tokyonight.nvim/main/extras/sublime/tokyonight_night.tmTheme"
 readonly TMUX_CONFIG_DIR="$HOME/.config/tmux"
+readonly BORDERS_CONFIG_DIR="$HOME/.config/borders"
 
 function install_bat_theme() {
   mkdir -p "$(bat --config-dir)/themes"
@@ -29,6 +30,12 @@ function setup_tmux() {
   git clone https://github.com/ThePrimeagen/tmux-sessionizer.git "$HOME/.local/scripts/"
 }
 
+function setup_borders() {
+  mkdir -p "$BORDERS_CONFIG_DIR"
+  ln -sf "${_SCRIPT_DIR}/bordersrc" "$BORDERS_CONFIG_DIR/bordersrc"
+  brew services start borders
+}
+
 function setup_fonts() {
   brew install --cask font-cousine-nerd-font
 }
@@ -37,5 +44,6 @@ install_brew
 brew install <brew_packages.txt
 install_bat_theme
 setup_tmux
+setup_borders
 setup_fonts
 
